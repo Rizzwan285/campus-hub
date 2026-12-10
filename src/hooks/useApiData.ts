@@ -92,15 +92,17 @@ function toLowercaseMeals(source: Record<string, string> | undefined) {
     : undefined;
 }
 
-function toMessTimings(source: Record<string, string> | undefined): MessTimings | undefined {
-  return source
-    ? {
-        breakfast: source.breakfast,
-        lunch: source.lunch,
-        snacks: source.snacks,
-        dinner: source.dinner,
-      }
-    : undefined;
+function toMessTimings(
+  source: Record<string, string> | undefined,
+  fallback: MessTimings,
+): MessTimings {
+  if (!source) return fallback;
+  return {
+    breakfast: source.breakfast || fallback.breakfast,
+    lunch: source.lunch || fallback.lunch,
+    snacks: source.snacks || fallback.snacks,
+    dinner: source.dinner || fallback.dinner,
+  };
 }
 
 /** Falls back field-by-field so a partial API response never blanks a card. */
@@ -115,8 +117,8 @@ function toMessData(api: ApiMessResponse): MessData {
     commonItems: (toLowercaseMeals(kedaram?.commonItems) as typeof staticCommonItems) ?? staticCommonItems,
     nilaCommonItems:
       (toLowercaseMeals(nila?.commonItems) as typeof staticNilaCommonItems) ?? staticNilaCommonItems,
-    weekdayTimings: toMessTimings(api.timings?.weekday) ?? staticWeekdayTimings,
-    weekendTimings: toMessTimings(api.timings?.weekend) ?? staticWeekendTimings,
+    weekdayTimings: toMessTimings(api.timings?.weekday, staticWeekdayTimings),
+    weekendTimings: toMessTimings(api.timings?.weekend, staticWeekendTimings),
     weekCycleFlipped: kedaram?.weekCycleFlipped ?? false,
   };
 }

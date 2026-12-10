@@ -23,13 +23,15 @@ interface CampusConfig {
 
 /**
  * Parse a time string like "7:15am", "12pm", "9:30am" into { hours, minutes } in 24h format.
+ * Returns null if the input is missing or cannot be parsed.
  */
-function parseTimePart(timeStr: string): { hours: number; minutes: number } {
+export function parseTimePart(timeStr: string | undefined | null): { hours: number; minutes: number } | null {
+  if (!timeStr) return null;
   const clean = timeStr.trim().toLowerCase();
   const isAM = clean.includes('am');
   const isPM = clean.includes('pm');
   const match = clean.match(/(\d+):?(\d+)?/);
-  if (!match) return { hours: 0, minutes: 0 };
+  if (!match) return null;
 
   let hours = parseInt(match[1], 10);
   const minutes = match[2] ? parseInt(match[2], 10) : 0;
@@ -40,38 +42,41 @@ function parseTimePart(timeStr: string): { hours: number; minutes: number } {
   return { hours, minutes };
 }
 
+function parseMealWindow(range: string | undefined | null): { startMin: number; endMin: number } | null {
+  if (!range) return null;
+  const [startStr, endStr] = range.split(/\s*(?:[-–—]|\bto\b)\s*/i);
+  const start = parseTimePart(startStr);
+  if (!start) return null;
+  const end = parseTimePart(endStr) ?? start;
+  return {
+    startMin: start.hours * 60 + start.minutes,
+    endMin: end.hours * 60 + end.minutes,
+  };
+}
+
 /**
  * Returns the index of the meal that is currently being served or is next up.
  */
-function getCurrentMealIndex(date: Date, timings: MessTimings): number {
+export function getCurrentMealIndex(date: Date, timings: Partial<MessTimings> | undefined): number {
+  if (!timings) return 0;
   const nowMinutes = date.getHours() * 60 + date.getMinutes();
 
-  const mealKeys: (keyof typeof timings)[] = ['breakfast', 'lunch', 'snacks', 'dinner'];
+  const mealKeys: (keyof MessTimings)[] = ['breakfast', 'lunch', 'snacks', 'dinner'];
 
-  const mealWindows = mealKeys.map((key) => {
-    const range = timings[key];
-    const [startStr, endStr] = range.split('-').map(s => s.trim());
-    const start = parseTimePart(startStr);
-    const end = parseTimePart(endStr);
-    return {
-      startMin: start.hours * 60 + start.minutes,
-      endMin: end.hours * 60 + end.minutes,
-    };
-  });
+  const mealWindows = mealKeys.map((key, index) => ({
+    index,
+    window: parseMealWindow(timings[key]),
+  }));
 
-  for (let i = 0; i < mealWindows.length; i++) {
-    if (nowMinutes >= mealWindows[i].startMin && nowMinutes <= mealWindows[i].endMin) {
-      return i;
+  for (const { index, window } of mealWindows) {
+    if (window && nowMinutes >= window.startMin && nowMinutes <= window.endMin) {
+      return index;
     }
   }
 
-  if (nowMinutes < mealWindows[0].startMin) {
-    return 0;
-  }
-
-  for (let i = 0; i < mealWindows.length; i++) {
-    if (nowMinutes < mealWindows[i].startMin) {
-      return i;
+  for (const { index, window } of mealWindows) {
+    if (window && nowMinutes < window.startMin) {
+      return index;
     }
   }
 
