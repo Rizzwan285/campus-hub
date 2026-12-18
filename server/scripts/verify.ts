@@ -28,7 +28,8 @@ import {
   nilaCommonItems,
   week1and3Menu,
   week2and4Menu,
-  nilaMessMenu,
+  nilaWeek1and3Menu,
+  nilaWeek2and4Menu,
   weekdayTimings,
   weekendTimings,
   type WeekMenu,
@@ -108,12 +109,15 @@ async function main() {
   const mess = await get<MessResponse>('/api/mess');
   checkWeekMenu('kedaram week13', mess.messes.kedaram.menus.week13, week1and3Menu);
   checkWeekMenu('kedaram week24', mess.messes.kedaram.menus.week24, week2and4Menu);
-  checkWeekMenu('nila', mess.messes.nila.menus.all, nilaMessMenu);
+  check('nila hasWeekCycle', mess.messes.nila.hasWeekCycle, true);
+  checkWeekMenu('nila week13', mess.messes.nila.menus.week13, nilaWeek1and3Menu);
+  checkWeekMenu('nila week24', mess.messes.nila.menus.week24, nilaWeek2and4Menu);
 
   for (const meal of MEALS) {
     const key = meal.toLowerCase() as keyof typeof commonItems;
     check(`kedaram commonItems.${key}`, mess.messes.kedaram.commonItems[meal], commonItems[key]);
-    check(`nila commonItems.${key}`, mess.messes.nila.commonItems[meal], nilaCommonItems[key]);
+    check(`nila week13 commonItems.${key}`, mess.messes.nila.commonItemsByCycle.week13?.[meal], nilaCommonItems.week13[key]);
+    check(`nila week24 commonItems.${key}`, mess.messes.nila.commonItems[meal], nilaCommonItems.week24[key]);
     check(`weekdayTimings.${key}`, mess.timings.weekday[key], weekdayTimings[key]);
     check(`weekendTimings.${key}`, mess.timings.weekend[key], weekendTimings[key]);
   }

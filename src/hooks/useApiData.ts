@@ -1,7 +1,6 @@
 /**
  * TanStack Query hooks that serve API data with the bundled static data as
- * both instant first paint and offline/error fallback. Components receive the
- * exact shapes they consumed before the backend existed.
+ * both instant first paint and offline/error fallback.
  */
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -11,11 +10,14 @@ import {
   nilaCommonItems as staticNilaCommonItems,
   week1and3Menu as staticWeek1and3Menu,
   week2and4Menu as staticWeek2and4Menu,
-  nilaMessMenu as staticNilaMessMenu,
+  nilaWeek1and3Menu as staticNilaWeek1and3Menu,
+  nilaWeek2and4Menu as staticNilaWeek2and4Menu,
   weekdayTimings as staticWeekdayTimings,
   weekendTimings as staticWeekendTimings,
   type WeekMenu,
   type MessTimings,
+  type MessSlug,
+  type MessWeekCycle,
 } from '@/data/messData';
 import {
   workingDaysBus as staticWorkingDaysBus,
@@ -50,6 +52,7 @@ interface ApiMessResponse {
       weekCycleFlipped?: boolean;
       /** Keyed by capitalized meal: Breakfast, Lunch, Snacks, Dinner. */
       commonItems: Record<string, string>;
+      commonItemsByCycle?: Partial<Record<MessWeekCycle, Record<string, string>>>;
       /** Keyed by week cycle: week13 / week24 / all. */
       menus: Record<string, WeekMenu>;
     }
@@ -58,38 +61,51 @@ interface ApiMessResponse {
   timings: Record<string, Record<string, string>>;
 }
 
-export interface MessData {
-  week1and3Menu: WeekMenu;
-  week2and4Menu: WeekMenu;
-  nilaMessMenu: WeekMenu;
-  commonItems: typeof staticCommonItems;
-  nilaCommonItems: typeof staticNilaCommonItems;
-  weekdayTimings: MessTimings;
-  weekendTimings: MessTimings;
-  /** Inverts the odd/even cycle derived from the calendar. Kedaram only. */
+type CommonItems = typeof staticCommonItems;
+
+interface MessCycleData {
+  menus: Record<MessWeekCycle, WeekMenu>;
+  commonItems: Record<MessWeekCycle, CommonItems>;
   weekCycleFlipped: boolean;
 }
 
+export interface MessData {
+  messes: Record<MessSlug, MessCycleData>;
+  weekdayTimings: MessTimings;
+  weekendTimings: MessTimings;
+}
+
 const STATIC_MESS_DATA: MessData = {
-  week1and3Menu: staticWeek1and3Menu,
-  week2and4Menu: staticWeek2and4Menu,
-  nilaMessMenu: staticNilaMessMenu,
-  commonItems: staticCommonItems,
-  nilaCommonItems: staticNilaCommonItems,
+  messes: {
+    kedaram: {
+      menus: { week13: staticWeek1and3Menu, week24: staticWeek2and4Menu },
+      commonItems: { week13: staticCommonItems, week24: staticCommonItems },
+      weekCycleFlipped: false,
+    },
+    nila: {
+      menus: { week13: staticNilaWeek1and3Menu, week24: staticNilaWeek2and4Menu },
+      commonItems: staticNilaCommonItems,
+      weekCycleFlipped: false,
+    },
+  },
   weekdayTimings: staticWeekdayTimings,
   weekendTimings: staticWeekendTimings,
-  weekCycleFlipped: false,
 };
 
-function toLowercaseMeals(source: Record<string, string> | undefined) {
-  return source
-    ? {
-        breakfast: source.Breakfast,
-        lunch: source.Lunch,
-        snacks: source.Snacks,
-        dinner: source.Dinner,
-      }
-    : undefined;
+function toCommonItems(source: Record<string, string> | undefined, fallback: CommonItems): CommonItems {
+  return {
+    breakfast: source?.Breakfast ?? fallback.breakfast,
+    lunch: source?.Lunch ?? fallback.lunch,
+    snacks: source?.Snacks ?? fallback.snacks,
+    dinner: source?.Dinner ?? fallback.dinner,
+  };
+}
+
+function toWeekMenu(source: WeekMenu | undefined, fallback: WeekMenu): WeekMenu {
+  if (!source) return fallback;
+  return Object.fromEntries(Object.entries(fallback).map(([day, meals]) => [
+    day, { ...meals, ...source[day] },
+  ]));
 }
 
 function toMessTimings(
@@ -105,21 +121,40 @@ function toMessTimings(
   };
 }
 
-/** Falls back field-by-field so a partial API response never blanks a card. */
-function toMessData(api: ApiMessResponse): MessData {
-  const kedaram = api.messes?.kedaram;
-  const nila = api.messes?.nila;
+function toMessCycleData(
+  source: ApiMessResponse['messes'][string] | undefined,
+  fallback: MessCycleData,
+): MessCycleData {
+  if (!source?.hasWeekCycle) return fallback;
 
   return {
-    week1and3Menu: kedaram?.menus?.week13 ?? staticWeek1and3Menu,
-    week2and4Menu: kedaram?.menus?.week24 ?? staticWeek2and4Menu,
-    nilaMessMenu: nila?.menus?.all ?? staticNilaMessMenu,
-    commonItems: (toLowercaseMeals(kedaram?.commonItems) as typeof staticCommonItems) ?? staticCommonItems,
-    nilaCommonItems:
-      (toLowercaseMeals(nila?.commonItems) as typeof staticNilaCommonItems) ?? staticNilaCommonItems,
+    menus: {
+      week13: toWeekMenu(source.menus?.week13, fallback.menus.week13),
+      week24: toWeekMenu(source.menus?.week24, fallback.menus.week24),
+    },
+    commonItems: {
+      week13: toCommonItems(
+        source.commonItemsByCycle?.week13 ?? source.commonItems,
+        fallback.commonItems.week13,
+      ),
+      week24: toCommonItems(
+        source.commonItemsByCycle?.week24 ?? source.commonItems,
+        fallback.commonItems.week24,
+      ),
+    },
+    weekCycleFlipped: source.weekCycleFlipped ?? false,
+  };
+}
+
+/** Falls back field-by-field so a partial API response never blanks a card. */
+function toMessData(api: ApiMessResponse): MessData {
+  return {
+    messes: {
+      kedaram: toMessCycleData(api.messes?.kedaram, STATIC_MESS_DATA.messes.kedaram),
+      nila: toMessCycleData(api.messes?.nila, STATIC_MESS_DATA.messes.nila),
+    },
     weekdayTimings: toMessTimings(api.timings?.weekday, staticWeekdayTimings),
     weekendTimings: toMessTimings(api.timings?.weekend, staticWeekendTimings),
-    weekCycleFlipped: kedaram?.weekCycleFlipped ?? false,
   };
 }
 

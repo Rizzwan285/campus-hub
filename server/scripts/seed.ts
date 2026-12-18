@@ -30,7 +30,8 @@ import {
   nilaCommonItems,
   week1and3Menu,
   week2and4Menu,
-  nilaMessMenu,
+  nilaWeek1and3Menu,
+  nilaWeek2and4Menu,
   weekdayTimings,
   weekendTimings,
   type WeekMenu,
@@ -331,7 +332,7 @@ async function main() {
       ['slug', 'name', 'caterer', 'has_week_cycle', 'sort_order'],
       [
         ['kedaram', 'Kedaram Mess', 'Ideal Catering', true, 0],
-        ['nila', 'Nila Mess', 'Manu Catering', false, 1],
+        ['nila', 'Nila Mess', 'Manu Catering', true, 1],
       ],
       ['slug'],
       ['name', 'caterer', 'has_week_cycle', 'sort_order'],
@@ -345,21 +346,38 @@ async function main() {
 
     const commonRows = [
       ...MEALS.map((meal) => [
-        messId.kedaram, meal, commonItems[meal.toLowerCase() as keyof typeof commonItems],
+        messId.kedaram, 'all', meal, commonItems[meal.toLowerCase() as keyof typeof commonItems],
       ]),
       ...MEALS.map((meal) => [
-        messId.nila, meal, nilaCommonItems[meal.toLowerCase() as keyof typeof nilaCommonItems],
+        messId.nila, 'all', meal, nilaCommonItems.week24[meal.toLowerCase() as keyof typeof commonItems],
+      ]),
+      ...MEALS.map((meal) => [
+        messId.nila, 'week13', meal, nilaCommonItems.week13[meal.toLowerCase() as keyof typeof commonItems],
       ]),
     ];
-    await upsert(client, 'mess_common_items', ['mess_id', 'meal', 'items'], commonRows,
-      ['mess_id', 'meal'], ['items']);
+    await upsert(client, 'mess_common_items', ['mess_id', 'week_cycle', 'meal', 'items'], commonRows,
+      ['mess_id', 'week_cycle', 'meal'], ['items']);
     note('mess_common_items', commonRows.length);
 
     // ---- mess menu (admin-editable) ------------------------------------
+    // The former Nila menu was based on weeks 2 and 4. Move its rows so the
+    // usual upsert refreshes the baseline and preserves any admin edits.
+    await client.query(
+      `update mess_menu_entries as legacy
+          set week_cycle = 'week24'
+        where legacy.mess_id = $1 and legacy.week_cycle = 'all'
+          and not exists (
+            select 1 from mess_menu_entries as even
+            where even.mess_id = legacy.mess_id and even.week_cycle = 'week24'
+              and even.day_of_week = legacy.day_of_week and even.meal = legacy.meal
+          )`,
+      [messId.nila],
+    );
     const menuEntries = [
       ...menuRows(messId.kedaram, 'week13', week1and3Menu),
       ...menuRows(messId.kedaram, 'week24', week2and4Menu),
-      ...menuRows(messId.nila, 'all', nilaMessMenu),
+      ...menuRows(messId.nila, 'week13', nilaWeek1and3Menu),
+      ...menuRows(messId.nila, 'week24', nilaWeek2and4Menu),
     ];
     const menuCustom = await countCustomized(client, 'mess_menu_entries');
     const menuWritten = await upsert(

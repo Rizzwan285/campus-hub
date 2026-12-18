@@ -13,6 +13,9 @@ export interface WeekMenu {
   [day: string]: DayMenu;
 }
 
+export type MessSlug = 'kedaram' | 'nila';
+export type MessWeekCycle = 'week13' | 'week24';
+
 // Common items available all days. Transcribed from the Ideal Catering
 // Services menu sheet; the two week cycles print identical common items apart
 // from "Steam Rice" (odd) vs "White Rice" (even) at dinner.
@@ -119,55 +122,111 @@ export const week2and4Menu: WeekMenu = {
 
 export const kedaramMessMenu: WeekMenu = week1and3Menu;
 
-// Nila Campus Mess - Manu Catering Service
+// Nila Campus Mess — Manu Catering Service
 export const nilaCommonItems = {
-  breakfast: "Tea, Coffee, Milk, Cornflakes, Fruit or Egg (Single), Jam & Butter, Bread (White & Brown), Sprouts",
-  lunch: "White Rice, Boiled Rice, Sambar, Buttermilk, Moru Curry or Rasam, Pickle, Chapathi, Dhal, Pappadam or Fryums",
-  snacks: "Watermelon Juice or Lemon Juice",
-  dinner: "White Rice, Boiled Rice, Sambar, Dhal, Chapathi, Veg Salad, Lime Juice"
+  week13: {
+    breakfast: "Tea, Coffee, Milk, Cornflakes, Bread (Brown & White), Butter or Jam, Sprouts",
+    lunch: "Phulka Chapathi, Rasam or Moru Curry, White Rice, Kerala Rice, Sambar, Buttermilk or Curd, Pickle, Papad or Fryums",
+    snacks: "",
+    dinner: "Phulka Chapathi, White Rice, Kerala Rice, Sambar, Dal, Salad",
+  },
+  week24: {
+    breakfast: "Tea, Coffee, Milk, Cornflakes, Fruit or Egg (Single), Jam & Butter, Bread (White & Brown), Sprouts",
+    lunch: "White Rice, Boiled Rice, Sambar, Buttermilk, Moru Curry or Rasam, Pickle, Chapathi, Dal, Pappadam or Fryums",
+    snacks: "Watermelon Juice or Lemon Juice",
+    dinner: "White Rice, Boiled Rice, Sambar, Dal, Chapathi, Veg Salad, Lime Juice (Winter Semester)",
+  },
 };
 
-export const nilaMessMenu: WeekMenu = {
+const NILA_ODD_TEA = [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }];
+const NILA_EVEN_TEA = [{ meal: "Snacks", items: ["Tea or Coffee or Milk"] }];
+
+export const nilaWeek1and3Menu: WeekMenu = {
   Monday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Poori Masala"], veg: "Puttu Kadala" }],
-    Lunch: [{ meal: "Lunch", items: ["Mini Meals: Bisibelebadh", "Tomato Rice", "Curd Rice", "Chana Masala", "Thoran", "Sweet"] }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
-    Dinner: [{ meal: "Dinner", items: ["Ghee Rice", "Fruits"], veg: "Kadai Paneer", nonVeg: "Kadai Chicken" }]
+    Breakfast: [{ meal: "Breakfast", items: ["Poori Masala or Puttu with Kadala Curry", "Boiled Egg or Seasonal Fruit"] }],
+    Lunch: [{ meal: "Lunch", items: ["Tomato Rice", "Curd Rice", "Chana Masala", "Lime Juice"] }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Kerala Parotta (Max 3)", "Ghee Rice", "Seasonal Fruit Juice"], veg: "Kadai Paneer", nonVeg: "Kadai Chicken (80 g)" }]
   },
   Tuesday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Aloo Paratha / Mix Veg Paratha", "Curd", "Tomato Sauce"], veg: "Nool Puttu, Cherupayar Curry" }],
-    Lunch: [{ meal: "Lunch", items: ["Kovakka Upperi", "Alu Soyabean Dry", "Sweet", "Fish Curry"], nonVeg: "Chicken Dry Fry / Chicken Curry / Omelet" }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
+    Breakfast: [{ meal: "Breakfast", items: ["Aloo Parotta or Mixed Veg Parotta", "Curd", "Tomato Sauce", "Nool Puttu", "Cherupayar Curry", "Boiled Egg or Cut Fruits", "Peanut Butter (1 Spoon)"] }],
+    Lunch: [{ meal: "Lunch", items: ["Green Beans Upperi"], veg: "Kadai Paneer, Flavoured Juice", nonVeg: "Chicken Curry (80 g) or Fish Fry" }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Jeera Rice", "Aloo Palak or Soya Dry", "Sooji Halwa"] }]
+  },
+  Wednesday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Upma or Appam", "Veg Kuruma", "Boiled Egg or Seasonal Fruit"] }],
+    Lunch: [{ meal: "Lunch", items: ["Aloo Bhindi Subji", "Cut Fruits", "Curd"], nonVeg: "Fish Curry" }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Ghee Rice", "Gulab Jamun"], veg: "Kadai Paneer", nonVeg: "Egg Masala" }]
+  },
+  Thursday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Poha or Thattu Dosa", "Chutney", "Sambar", "Omelette or Cut Fruits"] }],
+    Lunch: [{ meal: "Lunch", items: ["Cabbage Thoran"], veg: "Chilli Paneer (Semi-Dry), Flavoured Juice", nonVeg: "Chilli Chicken (Semi-Dry, 80 g) or Fish Fry" }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Mixed Veg Subji with Mushroom or Padwal Chana Dry", "Sweet"] }]
+  },
+  Friday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Ghee Roast", "Puttu", "Kadala Curry", "Boiled Egg or Seasonal Fruit"] }],
+    Lunch: [{ meal: "Lunch", items: [], veg: "Paneer Tikka Masala, Flavoured Juice", nonVeg: "Chicken Chukka or Chicken Curry (80 g) or Omelette, Fish Curry" }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Soya Chunk Masala", "Jeera Rice", "Dal Palak", "Sweet"] }]
+  },
+  Saturday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Idli", "Vada", "Sambar", "Chutney", "Nool Puttu", "Green Peas Curry", "Omelette or Cut Fruits", "Peanut Butter (1 Spoon)"] }],
+    Lunch: [{ meal: "Lunch", items: ["Potato Brinjal Subji", "Kootu Curry", "Cabbage Thoran", "Dal Fry", "Ice Cream"] }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Dal", "Payasam"], veg: "Veg Manchurian (Gravy) or Aloo Mutter Subji", nonVeg: "Egg Noodles (80 g)" }]
+  },
+  Sunday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Veg Upma", "Coconut Chutney", "Boiled Egg or Seasonal Fruit"] }],
+    Lunch: [{ meal: "Lunch", items: ["Raita"], veg: "Paneer Masala, Cut Fruits", nonVeg: "Chicken Dum Biryani (100 g)" }],
+    Snacks: NILA_ODD_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Aloo Mutter or Aloo Brinjal Curry", "Phulka Chapathi", "Sweet"] }]
+  }
+};
+
+export const nilaWeek2and4Menu: WeekMenu = {
+  Monday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Poori Masala or Puttu Kadala"] }],
+    Lunch: [{ meal: "Lunch", items: ["Mini Meals: Bisibelebadh", "Tomato Rice", "Curd Rice", "Chana Masala", "Thoran", "Sweet"] }],
+    Snacks: NILA_EVEN_TEA,
+    Dinner: [{ meal: "Dinner", items: [], veg: "Kadai Paneer, Fruits", nonVeg: "Kadai Chicken, Ghee Rice" }]
+  },
+  Tuesday: {
+    Breakfast: [{ meal: "Breakfast", items: ["Aloo Paratha or Mixed Veg Paratha with Curd and Tomato Sauce, or Nool Puttu with Cherupayar Curry"] }],
+    Lunch: [{ meal: "Lunch", items: [], veg: "Kovakka Upperi, Aloo Soyabean Dry, Sweet", nonVeg: "Chicken Dry Fry or Chicken Curry or Omelette, Fish Curry" }],
+    Snacks: NILA_EVEN_TEA,
     Dinner: [{ meal: "Dinner", items: ["Jeera Rice", "Chilli Gobi", "Veg Soup"] }]
   },
   Wednesday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Masala Dosa", "Chutney", "Sambar"], veg: "Poha / Vellappam, Kuruma" }],
-    Lunch: [{ meal: "Lunch", items: ["Rajma Masala", "Sweet", "Thoran"], nonVeg: "Chicken Dry Fry, Fish Fry, Chicken Curry" }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
-    Dinner: [{ meal: "Dinner", items: ["Sweet"], veg: "Mutter Paneer / Palak Paneer", nonVeg: "Egg Masala" }]
+    Breakfast: [{ meal: "Breakfast", items: ["Masala Dosa with Chutney and Sambar, or Poha, or Vellappam with Kuruma"] }],
+    Lunch: [{ meal: "Lunch", items: ["Thoran"], veg: "Paneer Masala", nonVeg: "Chicken Dry Fry, Fish Fry, Chicken Curry" }],
+    Snacks: NILA_EVEN_TEA,
+    Dinner: [{ meal: "Dinner", items: [], veg: "Gobi Masala, Sweet", nonVeg: "Egg Masala" }]
   },
   Thursday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Poori Masala"], veg: "Vellappam, Veg Stew" }],
+    Breakfast: [{ meal: "Breakfast", items: ["Poori Masala or Vellappam with Veg Stew"] }],
     Lunch: [{ meal: "Lunch", items: ["Mini Sadya with Payasam"] }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
-    Dinner: [{ meal: "Dinner", items: ["Ghee Rice", "Kerala Parotta (Max 3)", "Sliced Fruits"], veg: "Gobi Masala", nonVeg: "Chicken Curry" }]
+    Snacks: NILA_EVEN_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Ghee Rice", "Kerala Parotta (Max 3)"], veg: "Mutter Paneer or Palak Paneer, Sliced Fruits", nonVeg: "Chicken Curry" }]
   },
   Friday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Ghee Roast", "Chutney", "Sambar"], veg: "Puttu Kadala Curry" }],
-    Lunch: [{ meal: "Lunch", items: ["Thoran", "Sweet"], nonVeg: "Chicken Dry Fry / Chicken Curry / Omelet / Fish Curry", veg: "Kadai Paneer" }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
+    Breakfast: [{ meal: "Breakfast", items: ["Ghee Roast with Chutney and Sambar, or Puttu with Kadala Curry"] }],
+    Lunch: [{ meal: "Lunch", items: ["Thoran"], veg: "Kadai Paneer, Sweet", nonVeg: "Chicken Dry Fry or Chicken Curry or Omelette or Fish Curry" }],
+    Snacks: NILA_EVEN_TEA,
     Dinner: [{ meal: "Dinner", items: ["Raw Rice", "Boiled Rice", "Mixed Veg Sabji"] }]
   },
   Saturday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Idli", "Vada", "Chutney", "Sambar"], veg: "Nool Puttu, Green Peas Curry" }],
-    Lunch: [{ meal: "Lunch", items: ["Raw Rice", "Boiled Rice", "Upperi", "Potato Brinjal Subji", "Kootucurry", "Ice Cream"] }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
-    Dinner: [{ meal: "Dinner", items: ["Veg Fried Rice", "Sweet / Sliced Fruit"], veg: "Veg Manchurian / Aloo Mutter Sabji" }]
+    Breakfast: [{ meal: "Breakfast", items: ["Idli and Vada with Chutney and Sambar, or Nool Puttu with Green Peas Curry"] }],
+    Lunch: [{ meal: "Lunch", items: ["Raw Rice", "Boiled Rice", "Upperi", "Potato Brinjal Subji", "Kootu Curry", "Ice Cream"] }],
+    Snacks: NILA_EVEN_TEA,
+    Dinner: [{ meal: "Dinner", items: ["Veg Fried Rice", "Veg Manchurian or Aloo Mutter Sabji", "Sweet or Sliced Fruit"] }]
   },
   Sunday: {
-    Breakfast: [{ meal: "Breakfast", items: ["Veg Uppuma", "Chutney"], veg: "Vellappam, Veg Stew" }],
-    Lunch: [{ meal: "Lunch", items: ["Gulab Jamun", "Raita", "Mandi (Alternate Sundays)"], veg: "Veg Biryani / Paneer Butter Masala", nonVeg: "Chicken Biryani (100g Chicken)" }],
-    Snacks: [{ meal: "Snacks", items: ["Tea", "Coffee", "Milk"] }],
+    Breakfast: [{ meal: "Breakfast", items: ["Veg Upma with Chutney or Vellappam with Veg Stew"] }],
+    Lunch: [{ meal: "Lunch", items: ["Raita"], veg: "Veg Biryani, Paneer Butter Masala, Gulab Jamun", nonVeg: "Chicken Biryani (100 g Chicken)" }],
+    Snacks: NILA_EVEN_TEA,
     Dinner: [{ meal: "Dinner", items: ["White Rice", "Boiled Rice", "Soya Fry", "Dal Tadka", "Sweet"] }]
   }
 };

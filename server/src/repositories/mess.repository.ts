@@ -20,6 +20,7 @@ export interface MessPayload {
    */
   weekCycleFlipped: boolean;
   commonItems: Record<string, string>;
+  commonItemsByCycle: Record<string, Record<string, string>>;
   menus: Record<string, WeekMenu>;
 }
 
@@ -55,8 +56,8 @@ export async function getMessData(): Promise<MessResponse> {
   const [messRows, commonRows, menuRows, timingRows] = await Promise.all([
     query<MessRow>(`select id, slug, name, caterer, has_week_cycle, week_cycle_flipped
        from messes order by sort_order`),
-    query<{ mess_id: number; meal: string; items: string }>(
-      'select mess_id, meal, items from mess_common_items',
+    query<{ mess_id: number; week_cycle: string; meal: string; items: string }>(
+      'select mess_id, week_cycle, meal, items from mess_common_items',
     ),
     query<MenuRow>(
       `select mess_id, week_cycle, day_of_week, meal, items, veg, non_veg
@@ -78,6 +79,7 @@ export async function getMessData(): Promise<MessResponse> {
       hasWeekCycle: row.has_week_cycle,
       weekCycleFlipped: row.week_cycle_flipped,
       commonItems: {},
+      commonItemsByCycle: {},
       menus: {},
     };
     messes[row.slug] = payload;
@@ -86,7 +88,11 @@ export async function getMessData(): Promise<MessResponse> {
 
   for (const row of commonRows) {
     const mess = byId.get(row.mess_id);
-    if (mess) mess.commonItems[row.meal] = row.items;
+    if (!mess) continue;
+    const commonItems = row.week_cycle === 'all'
+      ? mess.commonItems
+      : (mess.commonItemsByCycle[row.week_cycle] ??= {});
+    commonItems[row.meal] = row.items;
   }
 
   for (const row of menuRows) {

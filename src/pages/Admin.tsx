@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { apiFetch, ApiError } from '@/services/api';
 import { countPendingSuggestions } from '@/services/courseChanges';
 import { useMessData } from '@/hooks/useApiData';
+import type { MessSlug } from '@/data/messData';
 import { getWeekCycle } from '@/utils/dateUtils';
 import { CourseChangeReview } from '@/components/features/CourseChangeReview';
 import { SpecialServicesEditor } from '@/components/features/SpecialServicesEditor';
@@ -288,7 +289,9 @@ const CYCLE_LABEL = { week13: 'Odd (1st & 3rd)', week24: 'Even (2nd & 4th)' } as
  */
 function WeekCycleAlignment() {
   const queryClient = useQueryClient();
-  const { weekCycleFlipped } = useMessData();
+  const { messes } = useMessData();
+  const [mess, setMess] = useState<MessSlug>('kedaram');
+  const { weekCycleFlipped } = messes[mess];
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -299,7 +302,7 @@ function WeekCycleAlignment() {
     setBusy(true);
     setMessage(null);
     try {
-      await apiFetch('/api/admin/mess/kedaram/week-cycle', {
+      await apiFetch(`/api/admin/mess/${mess}/week-cycle`, {
         method: 'PUT',
         body: { flipped: !weekCycleFlipped },
       });
@@ -319,10 +322,23 @@ function WeekCycleAlignment() {
           <Repeat className="h-4 w-4 text-primary" /> Week cycle alignment
         </h2>
         <p className="text-[11px] text-muted-foreground mt-1">
-          Kedaram only. Applies to the cycle picked automatically as &ldquo;today&rdquo; &mdash; students can
-          still browse either week by hand.
+          Changes which week the dashboard shows by default for the selected mess.
         </p>
       </div>
+
+      <select
+        aria-label="Mess to align"
+        value={mess}
+        onChange={(e) => {
+          setMess(e.target.value as MessSlug);
+          setMessage(null);
+        }}
+        disabled={busy}
+        className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-sm"
+      >
+        <option value="kedaram">Kedaram</option>
+        <option value="nila">Nila</option>
+      </select>
 
       <div className="rounded-xl border border-border bg-muted/30 px-3.5 py-3 text-sm">
         This week is being served as{' '}
@@ -348,7 +364,7 @@ function WeekCycleAlignment() {
 function MessMenuEditor() {
   const queryClient = useQueryClient();
   const [mess, setMess] = useState('kedaram');
-  const [cycle, setCycle] = useState('week13');
+  const [cycle, setCycle] = useState<keyof typeof CYCLE_LABEL>('week13');
   const [day, setDay] = useState('Monday');
   const [meal, setMeal] = useState('Breakfast');
   const [items, setItems] = useState('');
@@ -359,11 +375,11 @@ function MessMenuEditor() {
     setBusy(true);
     try {
       const list = items.split(',').map((s) => s.trim()).filter(Boolean);
-      await apiFetch(`/api/admin/mess/${mess}/${mess === 'nila' ? 'all' : cycle}/${day}/${meal}`, {
+      await apiFetch(`/api/admin/mess/${mess}/${cycle}/${day}/${meal}`, {
         method: 'PUT',
         body: { items: list },
       });
-      setMessage({ kind: 'ok', text: `${mess} ${day} ${meal} updated (${list.length} items).` });
+      setMessage({ kind: 'ok', text: `${mess} ${day} ${meal} for ${CYCLE_LABEL[cycle]} updated (${list.length} items).` });
       void queryClient.invalidateQueries({ queryKey: ['mess'] });
     } catch (error) {
       setMessage({ kind: 'error', text: error instanceof ApiError ? error.message : 'Save failed.' });
@@ -381,7 +397,7 @@ function MessMenuEditor() {
           <option value="kedaram">Kedaram</option>
           <option value="nila">Nila</option>
         </select>
-        <select value={cycle} onChange={(e) => setCycle(e.target.value)} disabled={mess === 'nila'} className={field}>
+        <select value={cycle} onChange={(e) => setCycle(e.target.value as keyof typeof CYCLE_LABEL)} className={field}>
           <option value="week13">Odd weeks (1 &amp; 3)</option>
           <option value="week24">Even weeks (2 &amp; 4)</option>
         </select>
